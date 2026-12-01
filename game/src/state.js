@@ -33,6 +33,7 @@ export function newGarden(seed) {
     coins: START_COINS,
     seeds: { ...START_SEEDS },
     harvest: {}, // crop id -> units harvested
+    harvestWilted: {}, // crop id -> wilted units harvested (sell at half price)
     weather: rollWeather(rng),
     tool: 'can', // 'can' or a crop id (the seed being planted)
     selectedSeed: null,
@@ -116,6 +117,17 @@ export function harvest(state, bedIndex, plotIndex) {
   }
   const crop = cropById(plot.crop);
   const units = crop.yield;
+  if (plot.wilted) {
+    state.harvestWilted[crop.id] = (state.harvestWilted[crop.id] ?? 0) + units;
+    state.harvestedCount += units;
+    plot.crop = null;
+    plot.growth = 0;
+    plot.water = 0.2;
+    plot.matureDays = 0;
+    plot.wilted = false;
+    say(state, `Harvested ${units} wilted ${crop.name} — wilted crops sell for half.`);
+    return true;
+  }
   state.harvest[crop.id] = (state.harvest[crop.id] ?? 0) + units;
   state.harvestedCount += units;
   plot.crop = null;
@@ -153,6 +165,10 @@ export function harvestValue(state) {
   for (const [id, units] of Object.entries(state.harvest)) {
     total += units * cropById(id).sell;
   }
+  // Wilted crops still sell, at half price — the basket shows the honest price.
+  for (const [id, units] of Object.entries(state.harvestWilted)) {
+    total += units * wiltValue(state, id);
+  }
   return total;
 }
 
@@ -165,6 +181,7 @@ export function sellHarvest(state) {
   state.coins += value;
   state.totalEarned += value;
   state.harvest = {};
+  state.harvestWilted = {};
   say(state, `Sold the harvest for ${value} coins!`);
   return true;
 }
