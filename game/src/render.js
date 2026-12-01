@@ -5,7 +5,7 @@
 // is recognisable at every stage and the game loads no image files.
 
 import { CROPS, DAYS_PER_SEASON, LAYOUT, PALETTE, SEASONS, WEATHERS } from './config.js';
-import { cropById, harvestValue, plotStage } from './state.js';
+import { cropById, harvestValue, plotStage, wiltValue } from './state.js';
 
 export const BED_W = 390;
 export const BED_H = 262;
@@ -422,7 +422,8 @@ function drawPanel(ctx, state, ui) {
   text(ctx, 'HARVEST BASKET', x + 18, y + 14, 12, PALETTE.inkSoft, '800');
   y += 24;
   const entries = Object.entries(state.harvest);
-  if (entries.length === 0) {
+  const wiltedEntries = Object.entries(state.harvestWilted);
+  if (entries.length === 0 && wiltedEntries.length === 0) {
     text(ctx, 'Nothing harvested yet.', x + 18, y + 16, 13, PALETTE.inkSoft, '500');
     y += 26;
   } else {
@@ -431,6 +432,13 @@ function drawPanel(ctx, state, ui) {
       circle(ctx, x + 30, y + 8, 8, crop.fruit);
       text(ctx, `${crop.name} ×${units}`, x + 46, y + 13, 13, PALETTE.ink, '600');
       text(ctx, `🪙${units * crop.sell}`, x + w - 18, y + 13, 13, '#8a6d1f', '700', 'right');
+      y += 24;
+    }
+    for (const [id, units] of wiltedEntries) {
+      const crop = cropById(id);
+      circle(ctx, x + 30, y + 8, 8, '#a08a5a');
+      text(ctx, `${crop.name} ×${units} (wilted)`, x + 46, y + 13, 13, PALETTE.inkSoft, '600');
+      text(ctx, `🪙${units * wiltValue(state, id)}`, x + w - 18, y + 13, 13, '#8a6d1f', '700', 'right');
       y += 24;
     }
   }
